@@ -17,9 +17,9 @@ from __future__ import annotations
 
 import io
 import json
-import math
 import time
 import zipfile
+from hydra_umc_vision_streamer.finite import is_finite
 
 MAX_SKEW_LIMIT_MS = 60_000.0
 
@@ -29,7 +29,7 @@ class SnapshotError(ValueError):
 
 
 def check_max_skew_ms(value: object) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 < value <= MAX_SKEW_LIMIT_MS:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not is_finite(value) or not 0 < value <= MAX_SKEW_LIMIT_MS:
         raise SnapshotError(f"max skew must be a number above 0 and at most {MAX_SKEW_LIMIT_MS:g} ms, got {value!r}")
     return float(value)
 
