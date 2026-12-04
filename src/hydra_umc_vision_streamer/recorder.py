@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 import os
 import re
 import shutil
@@ -31,6 +30,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Protocol
+from hydra_umc_vision_streamer.finite import is_finite
 
 MAX_RING_SECONDS = 600.0
 MAX_RING_BYTES = 512 * 1024 * 1024
@@ -79,7 +79,7 @@ class RecordingConfig:
 
 def _number(block: dict, key: str, default: float, low: float, high: float) -> float:
     value = block.get(key, default)
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not low <= value <= high:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not is_finite(value) or not low <= value <= high:
         raise RecordingError(f"{key} must be a number from {low:g} to {high:g}")
     return float(value)
 
