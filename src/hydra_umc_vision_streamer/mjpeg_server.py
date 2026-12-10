@@ -56,6 +56,7 @@ from .recorder import RecordingConfig, RecordingError, RingRecorder, parse_trigg
 from .config import redact_credentials
 from .reconnect import ConnectionState, ConnectionTracker, default_policy
 from .snapshot import build_zip, check_max_skew_ms, describe
+from .host_guard import HostGuardMixin
 
 logger = logging.getLogger(__name__)
 
@@ -603,7 +604,7 @@ def _build_handler(sources: dict[str, MjpegCaptureSource], max_clients: int, tok
             # real slot of its own to release.
             release_slot(handler_cls, name)
 
-    class Handler(BaseHTTPRequestHandler):
+    class Handler(HostGuardMixin):
         _active_clients = 0  # the one camera of the single-camera handler
 
         # Seconds any single read or write on a client's socket may block. Without it, a
@@ -612,6 +613,9 @@ def _build_handler(sources: dict[str, MjpegCaptureSource], max_clients: int, tok
         # the max_clients slots forever: a handful of such clients starve every real viewer.
         # A viewer that is merely slow keeps up with 30 s to spare; a stalled one is dropped.
         timeout = SOCKET_TIMEOUT_SECONDS
+
+        def has_credential(self) -> bool:
+            return bool(token)
 
         def log_message(self, format: str, *args) -> None:  # noqa: A002 - stdlib signature
             logger.info("%s - %s", self.address_string(), format % args)
