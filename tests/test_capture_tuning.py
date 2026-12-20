@@ -1,3 +1,5 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
 """Capture tuning: the file that bounds the RTSP waits and picks the USB format, and how the capture applies it."""
 from __future__ import annotations
 
