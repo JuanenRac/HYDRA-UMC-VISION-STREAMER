@@ -1,3 +1,5 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
 from hydra_umc_vision_streamer.config import CameraConfig
 from hydra_umc_vision_streamer.pipeline import build_capture_pipeline
 
