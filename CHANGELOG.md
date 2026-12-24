@@ -7,6 +7,10 @@
 - The coverage floor is raised to 95 % of lines and branches, after tests for the entry points that serve one or several cameras (a camera lost for good, a camera that cannot be opened, a busy server, a client that is gone), for a damaged tuning file or camera entry, and for secrets in nested, truncated or split log text.
 - The name and e-mail of the author are now in the file headers.
 
+### Fixed
+
+- **The secret redaction covers more formats and leaves source code readable** (the shared module of the SDK): command flags of mosquitto, sshpass and curl, password names in other languages, `wpa_psk`, `?key=`, Google, Stripe, GitLab, HuggingFace and Telegram keys; `token = open(path)` and `"Bearer " + token` are no longer altered.
+
 ## [0.2.9] - Current shared tool, regenerated README and no scheduled workflows
 
 - **The shared project tool is refreshed:** `doctor` counts a CHANGELOG note written right under the version heading, and the ecosystem release check reports a clear problem when `repositories` is not a list.
