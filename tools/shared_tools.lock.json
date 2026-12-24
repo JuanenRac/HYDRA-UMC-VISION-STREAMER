@@ -9,8 +9,8 @@
     ".github/PULL_REQUEST_TEMPLATE.md": "355978d6171e953cc6a7f11bd6bf46dbed43627be64d7ad32bde2c99f5751295",
     ".github/actions/hydra-baseline/action.yml": "07c7146eeddcab37e3bb5277e811ccd35dec78a15e38add482c05b333242b077",
     "bump_manifest_version.py": "25cc896936eabf025810c2ee4cf81a250e6ef4a64b2d59c789859a7f2b913cb6",
-    "src/hydra_umc_vision_streamer/log_redaction.py": "5e98213fc97ba4944fbdbbb2403157b33e8779ad22f177438f3bd8ae3a445917",
-    "tests/redaction_vectors.json": "0c2fea0e9f0f598d8259d1518e3b9c85d091db6d08fd860d2959a5003942f040",
+    "src/hydra_umc_vision_streamer/log_redaction.py": "d1f6a0d233d22fb76743999b93646bce287d2bc18fdb20b5ac226820c7548a57",
+    "tests/redaction_vectors.json": "f8fa128589fe9e3ba7819832b6c7719758359b2ca5a9b8e030d4433c0ce3c002",
     "tools/_doc_policy.py": "535d449cd01b8cd7d407206b171b6af3e127f0fa81506ec4a5637776c2dad137",
     "tools/_readme_parity.py": "b6adde9d5c4c799bd04c1419ff2a4eb4eb94963603328b14c6ba69f8680fafac",
     "tools/build_test.py": "a94f109778a8b2d7b4628236af11c54b2b548b396d5564ae43349ec1ff35d4bc",
@@ -18,8 +18,8 @@
     "tools/hydra_project_tool.py": "e141b1030049d3a66069daa2d7a02fa69c0c1c31ff8db2a7e8faf1dd597c80b2",
     "tools/lessons_lint.py": "1b6e941119ca7a3162b9e39cfec6dbcce39accd22231f031a9179adec73e245b",
     "tools/pretty_run.py": "6bf5bc86321529eee6252b858295f8e1f34a5af55a261761a7e2cf636442b004",
-    "tools/status_lights.py": "275bc893d1a561dcbc2ac713d9df2384f61dd0a7b1a15beffb8c1be9f046aaa2",
-    "tools/universal_readme_check.py": "26b7475d528d80c9e697a6f3d0954a96e6344d776f04bc281d9277b3f9afba21",
+    "tools/status_lights.py": "e1bfa48e5a20d68b32c0c2df28447b429e9f751c81b7bc50133a2f3a0b864ca3",
+    "tools/universal_readme_check.py": "ea1fb1368d7f007b8b56046e2732ac5a66d27423fc5a98d45fd6bcc7446a2a1b",
     "tools/workflow_hygiene.py": "f381bcba9db3457b11e0875b9567d9b45c83d3403ef1d5c6171de30d7f7dc793"
   }
 }
