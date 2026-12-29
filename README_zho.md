@@ -151,6 +151,16 @@ STM32H757/STM32G474 板卡不同，CM5 + Hailo-8 是现成硬件，没有需要�
 * **`FrameBuffer` 在满了之后丢弃的是最旧的条目，而不是最新的。** 实时视频对不断增长的过期帧积压毫无用处——最新的一帧才始终是有用的。一个转而阻塞生产者的队列会危及真正的采集线程本身，而一个只是不断增长的队列则会正好带来这道关卡想要防止的无界内存故障。
 * **`reconnect.py` 从不休眠，也从不亲自触碰真实的套接字。** `ConnectionTracker` 只跟踪状态，并把调用方应该等待多久返回给调用方——正是这种分离，让整个退避时间表（包括在达到 `max_attempts` 后诚实地放弃）在测试中可以精确复现，无需真实时钟或真实的摄像头链路参与。
 
+## 🖼️ 屏幕截图
+
+在测试台上使用虚构的示例数据截取，背后没有真实的安装。
+
+<p align="center">
+  <img src="images/screenshots/stream.png" alt="摄像头配置" width="100%">
+</p>
+
+<p align="center"><em>`config validate` 和 `config gst` 检查摄像头列表并打印其管道，`stream simulate` 在没有摄像头的情况下运行缓冲与重连策略。</em></p>
+
 ## 🚀 快速开始
 
 需要 Python 3.10 或更高版本。
@@ -279,7 +289,7 @@ HYDRA-UMC-VISION-STREAMER/
 ├── src/                        源代码（hydra_umc_vision_streamer 包）
 ├── tests/                      真实 pytest 套件（config、pipeline、mediamtx、buffer、reconnect、hailo_runtime、mjpeg_server、CLI）
 ├── docs/                       文档与调优指南
-├── images/                     媒体与图表
+├── images/                     README 横幅和截图
 ├── systemd/                    服务单元
 ├── .github/                    CI 工作流和 Issue 模板
 ├── pyproject.toml              包的元数据

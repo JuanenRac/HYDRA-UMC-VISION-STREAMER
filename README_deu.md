@@ -138,6 +138,16 @@ Das `Tee`-Element im obigen Diagramm ist die zentrale, bereits vor der Implement
 * **`FrameBuffer` verwirft das älteste Element, nicht das neueste, wenn voll.** Live-Video hat keinerlei Nutzen für einen wachsenden Rückstand veralteter Frames - das frischeste Frame ist immer das nützliche. Eine Warteschlange, die stattdessen Produzenten blockieren würde, würde den echten Erfassungs-Thread selbst gefährden, und eine Warteschlange, die einfach weiterwächst, würde genau das unbegrenzte Speicherversagen riskieren, das dieses Gate verhindern soll.
 * **`reconnect.py` schläft nie und berührt nie selbst einen echten Socket.** `ConnectionTracker` verfolgt nur den Zustand und gibt zurück, wie lange ein Aufrufer warten soll - diese Trennung macht den gesamten Backoff-Zeitplan (einschließlich des ehrlichen Aufgebens nach `max_attempts`) in einem Test exakt reproduzierbar, ohne echte Uhr oder echte Kameraverbindung.
 
+## 🖼️ Screenshots
+
+Aufgenommen auf einem Prüfstand mit erfundenen Beispieldaten und ohne eine echte Anlage dahinter.
+
+<p align="center">
+  <img src="images/screenshots/stream.png" alt="Kamerakonfiguration" width="100%">
+</p>
+
+<p align="center"><em>`config validate` und `config gst` prüfen eine Kameraliste und geben ihre Pipeline aus, und `stream simulate` führt die Puffer- und Wiederverbindungsregel ohne Kamera aus.</em></p>
+
 ## 🚀 Schnellstart
 
 Benötigt Python 3.10 oder neuer.
@@ -262,7 +272,7 @@ HYDRA-UMC-VISION-STREAMER/
 ├── src/                        Quellcode (Paket hydra_umc_vision_streamer)
 ├── tests/                      Echte pytest-Suite (config, pipeline, mediamtx, buffer, reconnect, hailo_runtime, mjpeg_server, CLI)
 ├── docs/                       Dokumentation und Tuning-Anleitungen
-├── images/                     Medien und Diagramme
+├── images/                     README-Banner und Screenshots
 ├── systemd/                    Dienst-Unit
 ├── .github/                    CI-Workflow und Issue-Vorlagen
 ├── pyproject.toml              Paketmetadaten

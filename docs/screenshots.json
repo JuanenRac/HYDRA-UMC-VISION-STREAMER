@@ -1,0 +1,27 @@
+{
+  "screens": [
+    {
+      "file": "stream.png",
+      "alt": {
+        "en": "Camera configuration",
+        "es": "Configuración de cámaras",
+        "fr": "Configuration des caméras",
+        "it": "Configurazione delle telecamere",
+        "de": "Kamerakonfiguration",
+        "zh": "摄像头配置",
+        "ja": "カメラ設定",
+        "pt": "Configuração das câmaras"
+      },
+      "caption": {
+        "en": "`config validate` and `config gst` check a camera list and print its pipeline, and `stream simulate` runs the buffer and reconnection policy without a camera.",
+        "es": "`config validate` y `config gst` comprueban una lista de cámaras e imprimen su pipeline, y `stream simulate` ejecuta la política de búfer y reconexión sin cámara.",
+        "fr": "`config validate` et `config gst` vérifient une liste de caméras et affichent son pipeline, et `stream simulate` exécute la politique de tampon et de reconnexion sans caméra.",
+        "it": "`config validate` e `config gst` controllano un elenco di telecamere e ne stampano la pipeline, e `stream simulate` esegue la politica di buffer e riconnessione senza telecamera.",
+        "de": "`config validate` und `config gst` prüfen eine Kameraliste und geben ihre Pipeline aus, und `stream simulate` führt die Puffer- und Wiederverbindungsregel ohne Kamera aus.",
+        "zh": "`config validate` 和 `config gst` 检查摄像头列表并打印其管道，`stream simulate` 在没有摄像头的情况下运行缓冲与重连策略。",
+        "ja": "`config validate` と `config gst` はカメラ一覧を確認してパイプラインを出力し、`stream simulate` はカメラなしでバッファと再接続の方針を実行します。",
+        "pt": "`config validate` e `config gst` verificam uma lista de câmaras e imprimem a sua pipeline, e `stream simulate` executa a política de memória intermédia e religação sem câmara."
+      }
+    }
+  ]
+}
