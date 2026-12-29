@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- READMEs: the safety note says which real machines motion commands have moved (a 3D printer and a pick and place machine, not a CNC or a laser).
+
 ### Changed
 
 - The coverage floor is raised to 95 % of lines and branches, after tests for the entry points that serve one or several cameras (a camera lost for good, a camera that cannot be opened, a busy server, a client that is gone), for a damaged tuning file or camera entry, and for secrets in nested, truncated or split log text.
