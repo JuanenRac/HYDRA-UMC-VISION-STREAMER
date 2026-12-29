@@ -156,6 +156,16 @@ STM32H757/STM32G474 基板とは異なり、CM5 + Hailo-8 は市販のハード�
 * **`FrameBuffer` は満杯になると最も古い項目を破棄し、最新のものは破棄しません。** ライブ映像には、増え続ける古いフレームの滞留分は何の役にも立ちません——常に有用なのは最も新しいフレームです。代わりにプロデューサーをブロックするキューは実際のキャプチャスレッド自体を危険にさらし、ただ単純に増え続けるキューは、このゲートが防ぐために存在する無制限メモリの失敗をまさに引き起こしてしまいます。
 * **`reconnect.py` は決して自分でスリープしたり、実際のソケットに触れたりしません。** `ConnectionTracker` は状態を追跡し、呼び出し側がどれだけ待つべきかを返すだけです——この分離こそが、`max_attempts` に達した後に正直に諦めることを含む、バックオフスケジュール全体をテストの中で正確に再現可能にしているものです。実際の時計も実際のカメラリンクも関与しません。
 
+## 🖼️ スクリーンショット
+
+テストベンチで架空のサンプルデータを使って撮影したもので、実際の設備は接続されていません。
+
+<p align="center">
+  <img src="images/screenshots/stream.png" alt="カメラ設定" width="100%">
+</p>
+
+<p align="center"><em>`config validate` と `config gst` はカメラ一覧を確認してパイプラインを出力し、`stream simulate` はカメラなしでバッファと再接続の方針を実行します。</em></p>
+
 ## 🚀 クイックスタート
 
 Python 3.10 以上が必要です。
@@ -285,7 +295,7 @@ HYDRA-UMC-VISION-STREAMER/
 ├── src/                        ソースコード（hydra_umc_vision_streamer パッケージ）
 ├── tests/                      実際の pytest スイート（config、pipeline、mediamtx、buffer、reconnect、hailo_runtime、mjpeg_server、CLI）
 ├── docs/                       ドキュメントとチューニングガイド
-├── images/                     メディアと図表
+├── images/                     README のバナーとスクリーンショット
 ├── systemd/                    サービスユニット
 ├── .github/                    CI ワークフローと Issue テンプレート
 ├── pyproject.toml              パッケージのメタデータ

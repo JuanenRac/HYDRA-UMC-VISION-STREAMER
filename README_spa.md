@@ -138,6 +138,16 @@ El elemento `Tee` del diagrama de arriba es la decisión de diseño clave ya tom
 * **`FrameBuffer` descarta el frame más antiguo, no el más nuevo, al llenarse.** El vídeo en vivo no tiene ningún uso para un backlog creciente de frames obsoletos - el frame más fresco es siempre el útil. Una cola que bloqueara a los productores en su lugar arriesgaría el propio hilo de captura real, y una cola que simplemente siguiera creciendo arriesgaría exactamente el fallo de memoria sin límite que esta verja existe para prevenir.
 * **`reconnect.py` nunca duerme ni toca un socket real por sí mismo.** `ConnectionTracker` solo rastrea estado y devuelve cuánto debe esperar quien lo llama - esa división es lo que hace que todo el calendario de backoff (incluyendo rendirse honestamente tras `max_attempts`) sea exactamente reproducible en un test, sin reloj real ni enlace de cámara real involucrado.
 
+## 🖼️ Capturas de pantalla
+
+Capturadas en un banco de pruebas con datos de ejemplo inventados y sin ninguna instalación real detrás.
+
+<p align="center">
+  <img src="images/screenshots/stream.png" alt="Configuración de cámaras" width="100%">
+</p>
+
+<p align="center"><em>`config validate` y `config gst` comprueban una lista de cámaras e imprimen su pipeline, y `stream simulate` ejecuta la política de búfer y reconexión sin cámara.</em></p>
+
 ## 🚀 Inicio rápido
 
 Requiere Python 3.10 o superior.
@@ -262,7 +272,7 @@ HYDRA-UMC-VISION-STREAMER/
 ├── src/                        Código fuente (paquete hydra_umc_vision_streamer)
 ├── tests/                      Suite pytest real (config, pipeline, mediamtx, buffer, reconnect, hailo_runtime, mjpeg_server, CLI)
 ├── docs/                       Documentación y guías de ajuste
-├── images/                     Medios y diagramas
+├── images/                     Banner y capturas del README
 ├── systemd/                    unidad de servicio
 ├── .github/                    flujo de CI y plantillas de incidencias
 ├── pyproject.toml              Metadatos del paquete, dependencias, versión cuentakilómetros

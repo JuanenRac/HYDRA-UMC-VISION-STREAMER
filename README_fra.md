@@ -138,6 +138,16 @@ L'élément `Tee` dans le diagramme ci-dessus est la décision de conception cl�
 * **`FrameBuffer` rejette l'élément le plus ancien, pas le plus récent, une fois plein.** La vidéo en direct n'a aucune utilité pour un arriéré croissant de trames obsolètes - la trame la plus fraîche est toujours la seule utile. Une file qui bloquerait les producteurs à la place mettrait en péril le vrai thread de capture lui-même, et une file qui grossirait simplement mettrait en péril exactement l'échec de mémoire non bornée que cette barrière existe pour empêcher.
 * **`reconnect.py` ne dort jamais et ne touche jamais un vrai socket lui-même.** `ConnectionTracker` se contente de suivre l'état et de renvoyer combien de temps l'appelant doit attendre - cette séparation est ce qui rend tout le calendrier de backoff (y compris l'abandon honnête après `max_attempts`) exactement reproductible dans un test, sans horloge réelle ni vrai lien caméra impliqué.
 
+## 🖼️ Captures d'écran
+
+Capturées sur un banc d'essai avec des données d'exemple fictives et sans installation réelle derrière.
+
+<p align="center">
+  <img src="images/screenshots/stream.png" alt="Configuration des caméras" width="100%">
+</p>
+
+<p align="center"><em>`config validate` et `config gst` vérifient une liste de caméras et affichent son pipeline, et `stream simulate` exécute la politique de tampon et de reconnexion sans caméra.</em></p>
+
 ## 🚀 Démarrage rapide
 
 Nécessite Python 3.10 ou plus récent.
@@ -262,7 +272,7 @@ HYDRA-UMC-VISION-STREAMER/
 ├── src/                        Code source (paquet hydra_umc_vision_streamer)
 ├── tests/                      Suite pytest réelle (config, pipeline, mediamtx, buffer, reconnect, hailo_runtime, mjpeg_server, CLI)
 ├── docs/                       Documentation et guides de réglage
-├── images/                     Médias et diagrammes
+├── images/                     Bannière et captures du README
 ├── systemd/                    unité de service
 ├── .github/                    workflow de CI et modèles de tickets
 ├── pyproject.toml              Métadonnées du paquet, dépendances, version compteur kilométrique

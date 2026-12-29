@@ -138,6 +138,16 @@ L'elemento `Tee` nel diagramma sopra è la decisione di design chiave già presa
 * **`FrameBuffer` scarta l'elemento più vecchio, non il più recente, una volta pieno.** Il video live non ha alcun uso per un arretrato crescente di frame obsoleti - il frame più fresco è sempre quello utile. Una coda che bloccasse i produttori rischierebbe il vero thread di cattura stesso, e una coda che continuasse semplicemente a crescere rischierebbe esattamente il fallimento di memoria senza limiti che questa verifica esiste per prevenire.
 * **`reconnect.py` non dorme mai né tocca mai un vero socket da solo.** `ConnectionTracker` traccia solo lo stato e restituisce quanto deve attendere chi lo chiama - questa separazione è ciò che rende l'intero calendario di backoff (incluso l'arrendersi onestamente dopo `max_attempts`) esattamente riproducibile in un test, senza orologio reale né vero collegamento camera coinvolto.
 
+## 🖼️ Schermate
+
+Catturate su un banco di prova con dati di esempio inventati e senza alcuna installazione reale dietro.
+
+<p align="center">
+  <img src="images/screenshots/stream.png" alt="Configurazione delle telecamere" width="100%">
+</p>
+
+<p align="center"><em>`config validate` e `config gst` controllano un elenco di telecamere e ne stampano la pipeline, e `stream simulate` esegue la politica di buffer e riconnessione senza telecamera.</em></p>
+
 ## 🚀 Avvio rapido
 
 Richiede Python 3.10 o successivo.
@@ -262,7 +272,7 @@ HYDRA-UMC-VISION-STREAMER/
 ├── src/                        Codice sorgente (pacchetto hydra_umc_vision_streamer)
 ├── tests/                      Suite pytest reale (config, pipeline, mediamtx, buffer, reconnect, hailo_runtime, mjpeg_server, CLI)
 ├── docs/                       Documentazione e guide di tuning
-├── images/                     Media e diagrammi
+├── images/                     Banner e schermate del README
 ├── systemd/                    unità di servizio
 ├── .github/                    workflow di CI e modelli di segnalazione
 ├── pyproject.toml              Metadati pacchetto, dipendenze, versione contachilometri

@@ -138,6 +138,16 @@ O elemento `Tee` do diagrama acima é a decisão de desenho fundamental já toma
 * **O `FrameBuffer` descarta a trama mais antiga, não a mais recente, quando fica cheio.** O vídeo em direto não tem uso para uma acumulação crescente de tramas antigas - a trama mais recente é sempre a útil. Uma fila que bloqueasse os produtores arriscaria a própria thread real de captura, e uma fila que simplesmente continuasse a crescer arriscaria exatamente a falha de memória ilimitada que esta porta existe para impedir.
 * **O `reconnect.py` nunca dorme nem toca ele próprio num socket real.** O `ConnectionTracker` apenas acompanha o estado e devolve quanto tempo quem chama deve esperar - essa separação é o que torna todo o calendário de recuo (incluindo desistir depois de `max_attempts`) exatamente reproduzível num teste, sem relógio real nem ligação de câmara real.
 
+## 🖼️ Capturas de ecrã
+
+Capturadas numa bancada de testes com dados de exemplo inventados e sem qualquer instalação real por trás.
+
+<p align="center">
+  <img src="images/screenshots/stream.png" alt="Configuração das câmaras" width="100%">
+</p>
+
+<p align="center"><em>`config validate` e `config gst` verificam uma lista de câmaras e imprimem a sua pipeline, e `stream simulate` executa a política de memória intermédia e religação sem câmara.</em></p>
+
 ## 🚀 Início rápido
 
 Requer Python 3.10 ou superior.
@@ -262,7 +272,7 @@ HYDRA-UMC-VISION-STREAMER/
 ├── src/                        Código-fonte (pacote hydra_umc_vision_streamer)
 ├── tests/                      Suite pytest real (config, pipeline, mediamtx, buffer, reconnect, hailo_runtime, mjpeg_server, CLI)
 ├── docs/                       Documentação e guias de afinação
-├── images/                     Multimédia e diagramas
+├── images/                     Banner e capturas do README
 ├── systemd/                    unidade de serviço
 ├── .github/                    fluxo de CI e modelos de problemas
 ├── pyproject.toml              Metadados do pacote, dependências, versão ao estilo conta-quilómetros

@@ -138,6 +138,16 @@ The `Tee` element in the diagram above is the key design decision already made a
 * **`FrameBuffer` drops the oldest frame, not the newest, once full.** Live video has no use for a growing backlog of stale frames - the freshest frame is always the useful one. A queue that blocked producers instead would risk the real capture thread itself, and a queue that just kept growing would risk exactly the unbounded-memory failure this gate exists to prevent.
 * **`reconnect.py` never sleeps or touches a real socket itself.** `ConnectionTracker` only tracks state and returns how long a caller should wait - that split is what makes the entire backoff schedule (including giving up after `max_attempts`) exactly reproducible in a test, with no real clock or real camera link involved.
 
+## 🖼️ Screenshots
+
+Captured on a test bench with made-up sample data and no real installation behind them.
+
+<p align="center">
+  <img src="images/screenshots/stream.png" alt="Camera configuration" width="100%">
+</p>
+
+<p align="center"><em>`config validate` and `config gst` check a camera list and print its pipeline, and `stream simulate` runs the buffer and reconnection policy without a camera.</em></p>
+
 ## 🚀 Quick start
 
 Requires Python 3.10 or newer.
@@ -262,7 +272,7 @@ HYDRA-UMC-VISION-STREAMER/
 ├── src/                        Source code (hydra_umc_vision_streamer package)
 ├── tests/                      Real pytest suite (config, pipeline, mediamtx, buffer, reconnect, hailo_runtime, mjpeg_server, CLI)
 ├── docs/                       Documentation and tuning guides
-├── images/                     Media and diagrams
+├── images/                     README banner and screenshots
 ├── systemd/                    service unit
 ├── .github/                    CI workflow and issue templates
 ├── pyproject.toml              package metadata
