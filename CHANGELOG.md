@@ -10,6 +10,7 @@
 
 ### Changed
 
+- The README files in the eight languages state the current number of automated tests, 385.
 - The coverage floor is raised to 95 % of lines and branches, after tests for the entry points that serve one or several cameras (a camera lost for good, a camera that cannot be opened, a busy server, a client that is gone), for a damaged tuning file or camera entry, and for secrets in nested, truncated or split log text.
 - The name and e-mail of the author are now in the file headers.
 
