@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.0] - Wider secret redaction and tests of the camera servers
+
 ### Added
 
 - A screenshot in the README, in the eight languages, from a real run with made-up sample data.
