@@ -256,10 +256,15 @@ class FeedPublisher:
     def stop(self) -> None:
         self._stop.set()
         proc = self._proc
-        if proc is not None:
-            self._end(proc)
         if self._thread is not None:
-            self._thread.join(timeout=5.0)
+            # the usual end: the feeding thread closes the input and the child leaves by itself
+            self._thread.join(timeout=3.0)
+            if self._thread.is_alive():
+                # it is blocked writing to a child that does not read, and closing the input would wait on that write for ever:
+                # the child is ended, which releases the writer
+                if proc is not None:
+                    self._kill(proc)
+                self._thread.join(timeout=5.0)
         with self._lock:
             self._state = "stopped"
 
@@ -275,6 +280,17 @@ class FeedPublisher:
         ready = probe_ready(self.config.api, self.camera) if self.config.api and state == "publishing" else None
         return {"camera": self.camera, "state": state, "codec": self.config.codec, "url": rtsp_location(self.config, self.camera), "restarts": restarts,
                 "framesSent": sent, "ready": ready, "lastError": error}
+
+    @staticmethod
+    def _kill(proc: Any) -> None:
+        """Ask our own child to end, then insist. Never longer than a few seconds."""
+        for end in (proc.terminate, proc.kill):
+            try:
+                end()
+                proc.wait(timeout=3.0)
+                return
+            except Exception:  # noqa: BLE001 - it did not leave in time, or it had already gone
+                continue
 
     @staticmethod
     def _end(proc: Any) -> None:
@@ -344,6 +360,7 @@ class FeedPublisher:
         while not self._stop.is_set() and proc.poll() is None:
             frame = self.source.wait_for_frame(last_seen, timeout=2.0)
             if frame is None:
+                self._stop.wait(0.1)  # a capture that has stopped answers at once: do not spin
                 continue
             last_seen = frame.frame_id
             if self.config.codec == "mjpeg":

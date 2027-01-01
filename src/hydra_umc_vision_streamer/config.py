@@ -60,14 +60,17 @@ _NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 _DEVICE_RE = re.compile(r"^/dev/(video[0-9]+|v4l/by-(id|path)/[A-Za-z0-9._:-]+)$")
 _HOSTNAME_RE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$")
 _RTSP_PATH_RE = re.compile(r"^/?[A-Za-z0-9._/~%?&=+:-]*$")
-_CREDENTIALS_IN_URL_RE = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*://)[^/\s]*@")
+# up to the LAST "@" of the word: a password may hold "/" or "@" (a URL that only has an "@" in its path loses a little more than needed)
+_CREDENTIALS_IN_URL_RE = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*://)[^\s'\"]*@")
+# many cameras take the credentials in the path: "/user=admin_password=x_channel=1" or "?user=a&pwd=b"
+_CREDENTIALS_IN_PATH_RE = re.compile(r"(?i)(?<![A-Za-z])(user(?:name)?|usr|pass(?:word|wd)?|pwd)=(?:(?!_[A-Za-z]+=|\.sdp)[^\s'\"&])*")
 
 
 def redact_credentials(text: str) -> str:
     """`text` with the user:password part of every URL replaced by ***, and every other secret
     shape the shared redaction knows (tokens, passwords after a key, bearer headers), for
     anything that is logged, named or shown to a person."""
-    return redact_secrets(_CREDENTIALS_IN_URL_RE.sub(r"\1***@", text))
+    return redact_secrets(_CREDENTIALS_IN_PATH_RE.sub(r"\1=***", _CREDENTIALS_IN_URL_RE.sub(r"\1***@", text)))
 
 
 def has_credentials_in_url(text: str) -> bool:
@@ -139,7 +142,7 @@ class CameraConfig:
         if self.source_type == "usb":
             return self.device
         path = self.rtsp_path if self.rtsp_path.startswith("/") else f"/{self.rtsp_path}"
-        return f"rtsp://{self.host_for_url()}:{self.rtsp_port}{path}"
+        return _CREDENTIALS_IN_PATH_RE.sub(r"\1=***", f"rtsp://{self.host_for_url()}:{self.rtsp_port}{path}")
 
 
 def _parse_camera(raw: object, index: int) -> CameraConfig:
@@ -241,6 +244,6 @@ def load_cameras(path: Path) -> list[CameraConfig]:
     connections = [c.device if c.source_type == "usb" else f"{c.host}:{c.rtsp_port}{c.rtsp_path}" for c in cameras]
     dup_connections = sorted({d for d in connections if connections.count(d) > 1})
     if dup_connections:
-        raise ConfigError(f"duplicate camera connection(s): {dup_connections}")
+        raise ConfigError(f"duplicate camera connection(s): {[redact_credentials(d) for d in dup_connections]}")
 
     return cameras

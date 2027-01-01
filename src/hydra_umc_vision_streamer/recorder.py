@@ -150,13 +150,17 @@ class _Pending:
     post: list[Any]
     ring_seconds: float
     post_bytes: int = 0
+    sequence: int = 0
 
 
 class RingRecorder:
-    def __init__(self, camera: str, config: RecordingConfig, clock: Callable[[], float] = time.time, schedule: Callable[[float, Callable[[], object]], Any] | None = None) -> None:
+    def __init__(self, camera: str, config: RecordingConfig, clock: Callable[[], float] = time.monotonic, schedule: Callable[[float, Callable[[], object]], Any] | None = None,
+                 wall_clock: Callable[[], float] = time.time) -> None:
         self.camera = camera
         self.config = config
+        # waits and the ring are measured on `clock`, which a change of the time does not move; `wall_clock` only dates what is written
         self._clock = clock
+        self._wall_clock = wall_clock
         self._schedule = schedule or self._timer
         self._lock = threading.Lock()
         self._ring: deque[Any] = deque()
@@ -167,6 +171,8 @@ class RingRecorder:
         self.written = 0
         self.last_error: str | None = None
         self._folder = config.out_dir / camera
+        # numbering goes on from what is already on disk, so the pruning order does not depend on the date
+        self._sequence = max((self._sequence_of(folder) for folder in self._folders()), default=0)
 
     @staticmethod
     def _timer(delay: float, action: Callable[[], object]) -> threading.Timer:
@@ -175,6 +181,12 @@ class RingRecorder:
         timer.start()
         return timer
 
+    @staticmethod
+    def _instant(frame: FrameLike) -> float:
+        """When the frame arrived, on the clock that does not jump (the capture time for a frame that does not say)."""
+        arrived = getattr(frame, "monotonic_ts", None)
+        return frame.capture_ts if arrived is None else arrived
+
     # the capture loop calls this for every frame: it must be quick and must never raise
     def add(self, frame: FrameLike) -> None:
         try:
@@ -182,8 +194,8 @@ class RingRecorder:
             with self._lock:
                 self._ring.append(frame)
                 self._bytes += size
-                newest = frame.capture_ts
-                while len(self._ring) > 1 and (self._bytes > self.config.max_bytes or self._ring[0].capture_ts < newest - self.config.seconds):
+                newest = self._instant(frame)
+                while len(self._ring) > 1 and (self._bytes > self.config.max_bytes or self._instant(self._ring[0]) < newest - self.config.seconds):
                     self._bytes -= len(self._ring.popleft().payload)
                 for pending in self._pending.values():
                     # the post-roll is bounded by the same size as the ring: a long wait cannot fill the memory
@@ -196,7 +208,9 @@ class RingRecorder:
     def trigger(self, reason: str, source: str | None = None) -> dict[str, Any]:
         """Ask for the ring to be written. Returns {"accepted": bool, "incident": id or None, "detail": ...}."""
         now = self._clock()
+        dated = self._wall_clock()
         with self._lock:
+            previous = self._last_accepted
             if self._last_accepted is not None and now - self._last_accepted < self.config.min_gap_seconds:
                 return {"accepted": False, "incident": None, "detail": "debounced: an incident was accepted less than minGapSeconds ago"}
             if len(self._pending) >= MAX_PENDING:
@@ -205,18 +219,21 @@ class RingRecorder:
                 return {"accepted": False, "incident": None, "detail": "the ring is empty: no frame has been captured yet"}
             self._sequence += 1
             self._last_accepted = now
-            stamp = datetime.fromtimestamp(now, tz=timezone.utc).strftime("%Y%m%dT%H%M%S%f")[:-3]
+            stamp = datetime.fromtimestamp(dated, tz=timezone.utc).strftime("%Y%m%dT%H%M%S%f")[:-3]
             incident = f"{stamp}Z-{self._sequence % 10000:04d}"
             pre = list(self._ring)
-            ring_seconds = pre[-1].capture_ts - pre[0].capture_ts
-            pending = _Pending(incident, reason, source, now, now + self.config.post_seconds, pre, [], ring_seconds)
+            ring_seconds = self._instant(pre[-1]) - self._instant(pre[0])
+            pending = _Pending(incident, reason, source, dated, now + self.config.post_seconds, pre, [], ring_seconds, sequence=self._sequence)
             wait = self.config.post_seconds > 0
             if wait:
                 self._pending[incident] = pending
         if wait:
             self._schedule(self.config.post_seconds, lambda: self.finalize(incident))
         else:
-            self._write(pending)
+            if not self._write(pending):
+                with self._lock:
+                    self._last_accepted = previous  # a failed write is no incident: the next trigger is not held back by it
+                return {"accepted": False, "incident": None, "detail": self.last_error or "cannot write the incident"}
         return {"accepted": True, "incident": incident, "detail": "written" if not wait else f"waiting {self.config.post_seconds:g} s for the post-roll"}
 
     def finalize(self, incident: str) -> bool:
@@ -225,7 +242,10 @@ class RingRecorder:
             pending = self._pending.pop(incident, None)
         if pending is None:
             return False
-        self._write(pending)
+        if not self._write(pending):
+            with self._lock:
+                self._last_accepted = None
+            return False
         return True
 
     def flush(self) -> int:
@@ -234,7 +254,7 @@ class RingRecorder:
             names = list(self._pending)
         return sum(1 for name in names if self.finalize(name))
 
-    def _write(self, pending: _Pending) -> None:
+    def _write(self, pending: _Pending) -> bool:
         try:
             frames = pending.pre + pending.post
             self._folder.mkdir(parents=True, exist_ok=True)
@@ -249,7 +269,7 @@ class RingRecorder:
                 entries.append({"file": name, "frame_id": frame.frame_id, "session_id": frame.session_id, "capture_ts_ms": int(frame.capture_ts * 1000),
                                 "bytes": len(frame.payload), "sha256": hashlib.sha256(frame.payload).hexdigest()})
             manifest = {
-                "camera": self.camera, "incident": pending.incident, "reason": pending.reason, "source": pending.source,
+                "camera": self.camera, "sequence": pending.sequence, "incident": pending.incident, "reason": pending.reason, "source": pending.source,
                 "triggered_at_ms": int(pending.triggered_at * 1000), "pre_frames": len(pending.pre), "post_frames": len(frames) - len(pending.pre),
                 "ring_seconds": round(pending.ring_seconds, 3), "frames": entries,
             }
@@ -259,12 +279,24 @@ class RingRecorder:
             self._prune()
         except OSError as error:
             self.last_error = f"cannot write the incident: {error.strerror or type(error).__name__}"
+            return False
+        return True
 
     def _folders(self) -> list[Path]:
         try:
-            return sorted(p for p in self._folder.iterdir() if p.is_dir() and _FOLDER.fullmatch(p.name))
+            found = [p for p in self._folder.iterdir() if p.is_dir() and _FOLDER.fullmatch(p.name)]
+            return sorted(found, key=lambda p: (self._sequence_of(p), p.name))
         except OSError:
             return []
+
+    @staticmethod
+    def _sequence_of(folder: Path) -> int:
+        """The running number of an incident on disk (0 for one written before it was kept, which is then ordered by name)."""
+        try:
+            number = json.loads((folder / "incident.json").read_text(encoding="utf-8")).get("sequence")
+        except (OSError, ValueError, AttributeError):
+            return 0
+        return number if isinstance(number, int) and not isinstance(number, bool) and number > 0 else 0
 
     def _prune(self) -> None:
         folders = self._folders()

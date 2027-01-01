@@ -132,7 +132,7 @@ def test_malformed_json(tmp_path):
 # the real firmware/paths this was tested against). ------------------------
 
 
-def _ip_cam(name="cam0", host="192.168.0.210", rtsp_path="/11", rtsp_port=554, username="admin", password="Admin123456", width=1920, height=1080, fps=30, fmt="H264"):
+def _ip_cam(name="cam0", host="192.168.0.210", rtsp_path="/11", rtsp_port=554, username="admin", password="example-pass", width=1920, height=1080, fps=30, fmt="H264"):
     return {
         "name": name, "source_type": "ip", "host": host, "rtsp_path": rtsp_path, "rtsp_port": rtsp_port,
         "username": username, "password": password, "width": width, "height": height, "fps": fps, "format": fmt,
@@ -147,7 +147,7 @@ def test_load_valid_ip_camera(tmp_path):
     cam = cameras[0]
     assert cam.source_type == "ip"
     assert cam.device == ""
-    assert cam.rtsp_url() == "rtsp://admin:Admin123456@192.168.0.210:554/11"
+    assert cam.rtsp_url() == "rtsp://admin:example-pass@192.168.0.210:554/11"
 
 
 def test_ip_camera_missing_host_rejected(tmp_path):
@@ -215,7 +215,7 @@ def test_usb_and_ip_cameras_coexist_in_one_config(tmp_path):
 def test_duplicate_ip_camera_host_and_path_rejected(tmp_path):
     p = tmp_path / "cameras.json"
     # Different credentials, same real connection - still a real duplicate.
-    _write(p, [_ip_cam(name="cam0", password="Admin123456"), _ip_cam(name="cam1", password="different")])
+    _write(p, [_ip_cam(name="cam0", password="example-pass"), _ip_cam(name="cam1", password="different")])
     with pytest.raises(ConfigError, match="duplicate camera connection"):
         load_cameras(p)
 
