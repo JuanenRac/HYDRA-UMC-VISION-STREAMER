@@ -63,8 +63,9 @@ class _Cap:
 
 
 def _fake_cv2(monkeypatch, caps):
-    def factory(target, backend):
+    def factory(target, backend, params=()):
         cap = _Cap()
+        cap.opened_with = dict(zip(params[::2], params[1::2], strict=True))
         caps.append(cap)
         return cap
 
@@ -82,7 +83,7 @@ def test_rtsp_capture_gets_both_timeouts(monkeypatch):
     _fake_cv2(monkeypatch, caps)
     source = MjpegCaptureSource("rtsp://cam/1", 640, 480, 30, tuning=CaptureTuning(rtsp_open_timeout_ms=1500, rtsp_read_timeout_ms=2500))
     source._open_capture()
-    assert dict(caps[0].set_calls) == {"open": 1500, "read": 2500}
+    assert caps[0].opened_with == {"open": 1500, "read": 2500} and caps[0].set_calls == []
 
 
 def test_usb_capture_asks_for_mjpg_and_a_queue_of_one(monkeypatch):

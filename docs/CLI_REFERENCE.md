@@ -368,7 +368,7 @@ the module boundary in `tests/test_mjpeg_server.py`.
 
 ### Capture tuning (`--capture-tuning FILE`)
 
-Optional on `stream serve` and `stream serve-all`. A JSON object, all keys optional: `rtspOpenTimeoutMs` and `rtspReadTimeoutMs` (100 to 120000, 5000 by default) bound the wait of an RTSP camera when it is opened and when a frame is read, so a camera that stops answering lets the reconnection policy act; `usbFourcc` (four characters, `MJPG` by default, empty to keep the format the driver chooses) and `usbQueueFrames` (1 to 16, 1 by default) shape a USB camera. Without the file the defaults apply. A property the installed OpenCV does not know is skipped.
+Optional on `stream serve` and `stream serve-all`. A JSON object, all keys optional: `rtspOpenTimeoutMs` and `rtspReadTimeoutMs` (100 to 120000, 5000 by default) bound the wait of an RTSP camera when it is opened and when a frame is read, so a camera that stops answering lets the reconnection policy act; `usbFourcc` (four characters, `MJPG` by default, empty to keep the format the driver chooses) and `usbQueueFrames` (1 to 16, 1 by default) shape a USB camera. `maxFrameAgeMs` (100 to 120000, 5000 by default) is the oldest frame `/latest.jpg`, `/latest.json` and the snapshot still answer with; past it they answer `503` and the snapshot is not complete. Without the file the defaults apply. A property the installed OpenCV does not know is skipped.
 
 ### Ring recording and publishing to MediaMTX (`--recording FILE`, `--publish FILE`)
 
@@ -389,7 +389,7 @@ none of the routes below exists (`404`).
 
 | Route | Method | Notes |
 |---|---|---|
-| `/<camera>/record/trigger` | `POST` | Body `{"reason": "1 to 120 printable ASCII characters", "source": "optional name"}` (at most 1024 bytes). `202` with the incident name when accepted, `429` when refused (gap, empty ring, too many incidents waiting), `400` for a bad body. Needs the bearer token when one is set. |
+| `/<camera>/record/trigger` | `POST` | Body `{"reason": "1 to 120 printable ASCII characters", "source": "optional name"}` (at most 1024 bytes). `202` with the incident name when accepted, `429` when refused (gap, empty ring, too many incidents waiting), `507` when the incident could not be written, `400` for a bad body. Needs the bearer token when one is set. |
 | `/<camera>/record` | `GET` | The ring (frames, bytes, seconds), the incidents waiting, the number written and on disk, and the last error. |
 | `/<camera>/record/incidents` | `GET` | The incidents on disk, newest first: name, reason, source, instant, frames and bytes. |
 

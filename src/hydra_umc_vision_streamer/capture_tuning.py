@@ -16,7 +16,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-_KEYS = {"rtspOpenTimeoutMs", "rtspReadTimeoutMs", "usbFourcc", "usbQueueFrames"}
+_KEYS = {"rtspOpenTimeoutMs", "rtspReadTimeoutMs", "usbFourcc", "usbQueueFrames", "maxFrameAgeMs"}
 MAX_TIMEOUT_MS = 120_000
 MIN_TIMEOUT_MS = 100
 
@@ -31,6 +31,7 @@ class CaptureTuning:
     rtsp_read_timeout_ms: int = 5000
     usb_fourcc: str = "MJPG"  # "" leaves the format the driver chooses
     usb_queue_frames: int = 1
+    max_frame_age_ms: int = 5000  # an older frame is not served as what the camera sees (`/latest.*`, snapshot)
 
 
 def _int(block: dict, key: str, default: int, low: int, high: int) -> int:
@@ -51,6 +52,7 @@ def parse_capture_tuning(block: object) -> CaptureTuning:
         _int(block, "rtspReadTimeoutMs", 5000, MIN_TIMEOUT_MS, MAX_TIMEOUT_MS),
         fourcc,
         _int(block, "usbQueueFrames", 1, 1, 16),
+        _int(block, "maxFrameAgeMs", 5000, MIN_TIMEOUT_MS, MAX_TIMEOUT_MS),
     )
 
 

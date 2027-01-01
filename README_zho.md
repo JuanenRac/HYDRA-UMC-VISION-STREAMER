@@ -170,7 +170,7 @@ STM32H757/STM32G474 板卡不同，CM5 + Hailo-8 是现成硬件，没有需要�
 ./run.sh config validate --config cameras.json
 ./run.sh config gst --config cameras.json --camera cam0
 ./run.sh config mediamtx --config cameras.json --out mediamtx.yml
-./run.sh stream --config cameras.json
+./run.sh stream serve-all --config cameras.json --port 8100
 ```
 
 ## 🧪 测试

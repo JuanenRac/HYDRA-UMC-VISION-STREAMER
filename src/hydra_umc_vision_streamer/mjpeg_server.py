@@ -37,11 +37,13 @@ from __future__ import annotations
 
 import json
 import logging
+import signal
 import socket
 import sys
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -117,6 +119,7 @@ class Frame:
     frame_id: int
     session_id: str
     capture_ts: float
+    monotonic_ts: float | None = None  # when it arrived, on the clock that a change of the time does not move
 
 # How many consecutive failed reads before the capture loop below treats
 # the source as really disconnected (releasing and reopening it, via
@@ -225,8 +228,16 @@ class MjpegCaptureSource:
             # present and working.
             index_or_path = int(self.device) if self.device.isdigit() else self.device
             backend = cv2.CAP_V4L2 if sys.platform.startswith("linux") else cv2.CAP_ANY
-        cap = cv2.VideoCapture(index_or_path, backend)
-        self._tune(cv2, cap, is_ip_camera)
+        # the two waits of an IP camera only count when they are given to the call that opens it: set afterwards they are ignored
+        waits: list[int] = []
+        if is_ip_camera:
+            for name, value in (("CAP_PROP_OPEN_TIMEOUT_MSEC", self.tuning.rtsp_open_timeout_ms), ("CAP_PROP_READ_TIMEOUT_MSEC", self.tuning.rtsp_read_timeout_ms)):
+                prop = getattr(cv2, name, None)
+                if prop is not None:
+                    waits += [prop, value]
+        cap = cv2.VideoCapture(index_or_path, backend, waits) if waits else cv2.VideoCapture(index_or_path, backend)
+        if not is_ip_camera:
+            self._tune(cv2, cap)
         if not cap.isOpened():
             cap.release()
             kind = "IP camera" if is_ip_camera else "camera device"
@@ -242,8 +253,8 @@ class MjpegCaptureSource:
             cap.set(cv2.CAP_PROP_FPS, self.fps)
         return cap
 
-    def _tune(self, cv2, cap, is_ip_camera: bool) -> None:
-        """Bound the wait on an RTSP stream and ask a USB camera for compressed frames and a queue of one (see capture_tuning.py).
+    def _tune(self, cv2, cap) -> None:
+        """Ask a USB camera for compressed frames and a queue of one (see capture_tuning.py).
         A property the installed OpenCV does not know, or a camera that refuses it, is skipped: the capture then works as it did before."""
         tuning = self.tuning
 
@@ -252,10 +263,6 @@ class MjpegCaptureSource:
             if prop is not None:
                 cap.set(prop, value)
 
-        if is_ip_camera:
-            put("CAP_PROP_OPEN_TIMEOUT_MSEC", tuning.rtsp_open_timeout_ms)
-            put("CAP_PROP_READ_TIMEOUT_MSEC", tuning.rtsp_read_timeout_ms)
-            return
         if tuning.usb_fourcc and hasattr(cv2, "VideoWriter_fourcc"):
             put("CAP_PROP_FOURCC", cv2.VideoWriter_fourcc(*tuning.usb_fourcc))
         put("CAP_PROP_BUFFERSIZE", tuning.usb_queue_frames)
@@ -298,6 +305,18 @@ class MjpegCaptureSource:
             self._cap.release()
 
     def _capture_loop(self) -> None:
+        """The capture thread. Whatever ends it by surprise counts as a camera given up, so the server stops and is restarted."""
+        try:
+            self._run_capture()
+        except Exception as error:  # noqa: BLE001 - a dead capture thread must not leave a port open that serves nothing
+            self.last_error = redact_credentials(f"the capture of {self.display_device} stopped: {type(error).__name__}: {error}")
+            logger.error(self.last_error)
+            self.gave_up.set()
+            self._stop.set()
+            with self._new_frame:
+                self._new_frame.notify_all()
+
+    def _run_capture(self) -> None:
         import cv2  # noqa: PLC0415 - see start()
 
         tracker = ConnectionTracker(default_policy())
@@ -353,7 +372,7 @@ class MjpegCaptureSource:
             with self._new_frame:
                 self.frames_captured += 1
                 self.last_frame_time = time.monotonic()
-                captured = Frame(jpeg_bytes, self.frames_captured, self.session_id, capture_ts)
+                captured = Frame(jpeg_bytes, self.frames_captured, self.session_id, capture_ts, self.last_frame_time)
                 self._buffer.push(captured)
                 self._new_frame.notify_all()
             if self.recorder is not None:
@@ -398,9 +417,17 @@ class MjpegCaptureSource:
                 if remaining <= 0:
                     return None
                 self._new_frame.wait(timeout=remaining)
+            if self.frames_captured <= last_seen:
+                return None  # the capture stopped: the last frame was already sent, and repeating it would look live
             # Every viewer shares this one buffer, so reading must not consume
             # the frame: the newest one is returned and left in place.
             return self._buffer.peek_latest()
+
+    def is_stale(self) -> bool:
+        """Whether the newest frame is older than `maxFrameAgeMs`, on a clock that a change of the time does not move."""
+        with self._lock:
+            arrived = self.last_frame_time
+        return arrived is not None and (time.monotonic() - arrived) * 1000 > self.tuning.max_frame_age_ms
 
 
 def _part_header(frame: Frame) -> bytes:
@@ -504,8 +531,15 @@ def _build_handler(sources: dict[str, MjpegCaptureSource], max_clients: int, tok
             return parts[1], sources[parts[1]], "/" + (parts[2] if len(parts) > 2 else "")
         return None
 
-    def serve_latest(h, source, as_json: bool) -> None:
+    def newest(source):
+        """The newest frame that is still recent enough to be shown as what the camera sees, or None."""
         frame = source.latest_frame() if hasattr(source, "latest_frame") else None
+        if frame is not None and hasattr(source, "is_stale") and source.is_stale():
+            return None
+        return frame
+
+    def serve_latest(h, source, as_json: bool) -> None:
+        frame = newest(source)
         if as_json:
             reply_json(h, 200 if frame is not None else 503, _latest_info(frame))
             return
@@ -525,7 +559,7 @@ def _build_handler(sources: dict[str, MjpegCaptureSource], max_clients: int, tok
         h.wfile.write(frame.payload)
 
     def serve_snapshot(h, as_zip: bool) -> None:
-        frames = {name: (src.latest_frame() if hasattr(src, "latest_frame") else None) for name, src in sources.items()}
+        frames = {name: newest(src) for name, src in sources.items()}
         manifest = describe(frames, snapshot_max_skew_ms)  # type: ignore[arg-type]
         if not as_zip:
             reply_json(h, 200 if any(c["available"] for c in manifest["cameras"].values()) else 503, manifest)
@@ -685,7 +719,8 @@ def _build_handler(sources: dict[str, MjpegCaptureSource], max_clients: int, tok
                 reply_json(self, 400, {"error": str(error)})
                 return
             result = recorder.trigger(reason, origin)
-            reply_json(self, 202 if result["accepted"] else 429, result)
+            status = 202 if result["accepted"] else 507 if result["detail"].startswith("cannot write") else 429
+            reply_json(self, status, result)
 
     return Handler
 
@@ -739,6 +774,28 @@ class BoundedThreadingHTTPServer(ThreadingHTTPServer):
             self._slots.release()
 
 
+def _no_restore() -> None:
+    return None
+
+
+def _stop_on_sigterm(server: ThreadingHTTPServer) -> Callable[[], None]:
+    """SIGTERM (what systemd and Docker send) ends serve_forever, so the incidents waiting for their post-roll are written and the
+    publisher is closed. Returns the call that puts the previous handler back. Only the main thread may set one."""
+    if threading.current_thread() is not threading.main_thread():
+        return _no_restore
+
+    def stop(signum: int, frame: object) -> None:
+        threading.Thread(target=server.shutdown, name="mjpeg-sigterm", daemon=True).start()
+
+    previous = signal.signal(signal.SIGTERM, stop)
+
+    def restore() -> None:
+        if previous is not None:
+            signal.signal(signal.SIGTERM, previous)
+
+    return restore
+
+
 def serve_camera(device: str, addr: str, port: int, width: int, height: int, fps: int, max_clients: int = DEFAULT_MAX_CLIENTS, token: str = "",
                  recording: RecordingConfig | None = None, publishing: PublishConfig | None = None,
                  tuning: CaptureTuning | None = None, max_threads: int = DEFAULT_MAX_THREADS) -> None:
@@ -759,6 +816,7 @@ def serve_camera(device: str, addr: str, port: int, width: int, height: int, fps
     source.recorder = recorder
     source.start()
     publisher = _publisher_for("camera", source, publishing)
+    restore_signal: Callable[[], None] = _no_restore
     try:
         server = BoundedThreadingHTTPServer((addr, port), make_handler(source, max_clients, token, recorder, publisher), max_threads)
         logger.info("MJPEG stream for %s serving on http://%s:%s/stream", source.display_device, addr, port)
@@ -768,6 +826,7 @@ def serve_camera(device: str, addr: str, port: int, width: int, height: int, fps
             server.shutdown()
 
         threading.Thread(target=stop_when_given_up, name="mjpeg-give-up-watch", daemon=True).start()
+        restore_signal = _stop_on_sigterm(server)
         try:
             server.serve_forever()
         finally:
@@ -781,6 +840,7 @@ def serve_camera(device: str, addr: str, port: int, width: int, height: int, fps
         if recorder is not None:
             recorder.flush()
         source.gave_up.set()  # releases the watcher thread on a normal exit
+        restore_signal()
 
 
 def serve_cameras(
@@ -802,6 +862,7 @@ def serve_cameras(
     sources: dict[str, MjpegCaptureSource] = {}
     recorders: dict[str, RingRecorder] = {}
     publishers: dict[str, FeedPublisher] = {}
+    restore_signal: Callable[[], None] = _no_restore
     try:
         for name, (device, width, height, fps) in cameras.items():
             source = MjpegCaptureSource(device=device, width=width, height=height, fps=fps, tuning=tuning)
@@ -827,6 +888,7 @@ def serve_cameras(
                 stop.wait(0.5)
 
         threading.Thread(target=stop_when_any_gives_up, name="mjpeg-give-up-watch", daemon=True).start()
+        restore_signal = _stop_on_sigterm(server)
         try:
             server.serve_forever()
         finally:
@@ -842,6 +904,7 @@ def serve_cameras(
             source.stop()
         for recorder in recorders.values():
             recorder.flush()
+        restore_signal()
 
 
 def discover_usb_devices(max_index: int = 10) -> list[dict]:

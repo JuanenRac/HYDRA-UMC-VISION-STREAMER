@@ -69,7 +69,7 @@ def test_nothing_is_written_until_a_trigger(tmp_path: Path) -> None:
 
 def test_a_trigger_writes_the_ring_in_order_with_a_manifest(tmp_path: Path) -> None:
     clock = Clock()
-    recorder = RingRecorder("cam", _config(tmp_path), clock=clock)
+    recorder = RingRecorder("cam", _config(tmp_path), clock=clock, wall_clock=clock)
     frames = [_frame(n) for n in range(4)]
     for frame in frames:
         recorder.add(frame)
@@ -151,7 +151,7 @@ def test_a_folder_that_cannot_be_written_is_reported_and_the_capture_goes_on(tmp
     (tmp_path / "out").write_text("a file where the folder should be", encoding="utf-8")
     recorder = RingRecorder("cam", _config(tmp_path))
     recorder.add(_frame(1))
-    assert recorder.trigger("x")["accepted"] is True
+    assert recorder.trigger("x")["accepted"] is False
     assert "cannot write" in recorder.status()["lastError"]
     recorder.add(object())  # type: ignore[arg-type]  # a bad frame must not raise into the capture loop
     assert recorder.status()["lastError"] == "AttributeError"

@@ -28,10 +28,14 @@ Group=hydra-umc-vision-streamer
 SupplementaryGroups=video
 WorkingDirectory=/opt/hydra-umc/vision-streamer
 Environment=PYTHONPATH=/opt/hydra-umc/vision-streamer/src
+# empty unless the file of the slot sets it (--recording, --publish, --capture-tuning, --token-file ...)
+Environment=EXTRA_OPTIONS=
 EnvironmentFile=/etc/hydra-umc/cameras/%i.env
+# the one folder this slot may write to, /var/lib/hydra-umc-vision-streamer/<slot>: put `outDir` of the recording file inside it
+StateDirectory=hydra-umc-vision-streamer/%i
 # Refuse a slot that is not 1-8 before the port is computed from it.
 ExecStartPre=/bin/bash -c 'case "%i" in [1-8]) exit 0;; esac; echo "camera slot must be 1-8" >&2; exit 1'
-ExecStart=/bin/bash -c 'exec /usr/bin/python3 -m hydra_umc_vision_streamer.main stream serve --device "$DEVICE" --addr 127.0.0.1 --port $((8100 + %i - 1))'
+ExecStart=/bin/bash -c 'exec /usr/bin/python3 -m hydra_umc_vision_streamer.main stream serve --device-env DEVICE --addr 127.0.0.1 --port $((8100 + %i - 1)) $EXTRA_OPTIONS'
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true
@@ -39,16 +43,15 @@ PrivateTmp=true
 ProtectHome=true
 ProtectSystem=strict
 # Deliberately no PrivateDevices=true - that would hide /dev/video* from
-# this unit entirely and break real camera capture. Purely in-memory
-# (JPEG-encodes and serves each frame, never writes to disk), so no
-# ReadWritePaths is needed either - same reasoning as
-# hydra-umc-anomaly-detector.service.
+# this unit entirely and break real camera capture. Frames stay in memory;
+# only incident recording writes, and only under the StateDirectory above.
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 
 # A real, initial cgroup memory ceiling - conservative defaults, meant to be refined once real telemetry from this service running on the CM5 exists, never removed back to unlimited.
 MemoryAccounting=yes
-MemoryHigh=512M
-MemoryMax=768M
+# the incident ring may hold up to 512 MB of frames on top of OpenCV
+MemoryHigh=768M
+MemoryMax=1G
 
 [Install]
 WantedBy=multi-user.target

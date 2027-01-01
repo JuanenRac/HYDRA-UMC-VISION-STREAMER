@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+### Security
+
+- **A camera login written in the 0.1.4 notes is replaced by a made-up one**, and a test now refuses any `rtsp://user:pass@` address outside the list of examples. The old text stays in the history of the repository: the password of those cameras must be changed.
+- **Passwords with `/` or `@` in them, and passwords carried in the path (`user=`, `password=`, `pwd=`), are no longer shown** in logs, errors or the listed address of a camera.
+
+### Fixed
+
+- **The two waits of an IP camera now act:** they are given to the call that opens the stream; set afterwards OpenCV ignored them and each retry took about 30 seconds.
+- **Losing a camera no longer leaves the process hanging when publishing is on:** the child is ended before its input is closed.
+- **A stopped capture is never sent again and again as live video:** the stream ends when there is no newer frame.
+- **`/latest.jpg`, `/latest.json` and the snapshot refuse an old picture:** past `maxFrameAgeMs` (new key of the capture tuning file, 5000 by default), measured on a clock that a change of the time does not move, they answer 503 and the snapshot is not complete.
+- **An error inside the capture thread stops the server**, so its supervisor restarts it.
+- **A recording that could not be written is answered `507` with `accepted: false`**, and does not start the wait between incidents.
+- **Incident recording survives a change of the time:** waits and the ring use a steady clock, and the folders are pruned by a running number kept in `incident.json`, not by date.
+- **`SIGTERM` stops the server in order**, so the incidents waiting for their last seconds are written and the publisher is closed.
+- **The systemd unit can record, publish and use a token:** it reads the camera address with `--device-env`, takes `EXTRA_OPTIONS` from the file of the slot, has its own state folder and a higher memory ceiling.
+- **The quick start command of the README exists:** `stream serve-all --config cameras.json --port 8100`, in the eight languages.
+
 ## [0.3.0] - Wider secret redaction and tests of the camera servers
 
 ### Added
@@ -215,7 +233,7 @@ All notable changes to this project are documented here.
   on the camera's own config screen) rather than the first pair's `/11` -
   not a credential or firmware issue as that entry's own wording implied.
   Verified for real: `stream serve --device
-  "rtsp://admin:admin123456@192.168.0.204:8554/profile0"` (and the same for
+  "rtsp://user:pass@192.168.0.204:8554/profile0"` (and the same for
   `.203`) opens the real camera and serves real MJPEG frames over HTTP.
   README (all 7 languages) and `docs/CLI_REFERENCE.md` updated to state
   4 of 4, not 2 of 4.
